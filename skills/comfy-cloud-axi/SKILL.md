@@ -9,7 +9,7 @@ Comfy Cloud CLI for agents — token-efficient TOON output for AI generation, wo
 
 ## Requirements
 
-Set `COMFY_CLOUD_API_KEY` in the environment. Get a key at https://platform.comfy.org/profile/api-keys.
+Set `COMFY_CLOUD_API_KEY` in the environment. Get a key at <https://platform.comfy.org/profile/api-keys>.
 
 ## Commands
 
@@ -71,11 +71,31 @@ npx -y comfy-cloud-axi usage --group-by product --months 3
 npx -y comfy-cloud-axi                                     # queue status + help
 ```
 
+## Model selection — pick by task, not habit
+
+**Discover first, never hardcode.** Run `guide partner` before generating - the slug list is the live authoritative source and it changes. A model that existed last month may be gone; the catalog is the decision input, not memory. Never reflexively default to flux.
+
+| Task | Pick | Why |
+| --- | --- | --- |
+| Text rendering (logos, captions, terminal prompts, UI text) | `ideogram/generate` | **Flux garbles text** - Ideogram is the text specialist |
+| Vector / brand / design-grade output | `templates run` recraft vector template (`api_recraft_v4_text_to_vector`) | Recraft is the design-engine model |
+| Flagship photorealistic image | `bfl/flux-2-max` or `bfl/flux-pro-1.1-ultra` | The high-detail workhorses |
+| Cheap drafts / fast iterations | `vertexai/nano-banana-2-lite` | Gemini Flash Lite - pennies per draft |
+| Image editing / inpainting | `bfl/flux-kontext-max` / `bfl/flux-pro-fill` | Context edit + mask fill |
+| Outpainting | `bfl/flux-pro-expand` | Per-side expansion |
+| Text-to-video | `bfl/flux-3-video`, `kling/kling-v3-t2v`, `veo/veo-3-t2v` | Pick by style/budget; flux-3 has native audio |
+| Sound effects | `elevenlabs/sound-generation` | |
+
+Avatar / mascot work: prefer `ideogram` (graphic/text) or the recraft vector template over flux - they read better at small sizes.
+
+**The mechanism rule:** throwaway one-shot → `generate`; anything you'll iterate on, vary, chain, or reuse → `templates run` / `workflow` (one graph, parallel branches). And always surface the spend request first - never reflexively `--confirm`; the cost is the user's call.
+
 ## Partner model slugs (22 models — authoritative list: `guide partner`)
 
 ### Image
+
 | Slug | Description |
-|---|---|
+| --- | --- |
 | `bfl/flux-2-pro` | Text-to-image, up to 9 reference images (persisted) |
 | `bfl/flux-2-max` | Text-to-image, premium quality (persisted) |
 | `bfl/flux-pro-1.1-ultra` | Text-to-image, aspect ratios 1:4 to 4:1 (persisted) |
@@ -93,8 +113,9 @@ npx -y comfy-cloud-axi                                     # queue status + help
 | `byteplus/images-generations` | ByteDance Seedream; pass variant via `params.model` (persisted) |
 
 ### Video
+
 | Slug | Description |
-|---|---|
+| --- | --- |
 | `bfl/flux-3-video` | BFL FLUX 3 Video — text to video + audio (persisted) |
 | `byteplus/seedance-2.0-t2v` | ByteDance Seedance; tier via `params.model` (2.0/2.0 Fast/2.0 Mini/2.5) (persisted) |
 | `kling/kling-v3-t2v` | Kling V3 text-to-video (persisted) |
@@ -103,6 +124,7 @@ npx -y comfy-cloud-axi                                     # queue status + help
 | `veo/veo-3-t2v` | Google Veo 3; tier via `params.model` (veo-3.1-generate, etc.) (persisted) |
 
 ### Audio
+
 | Slug | Description |
 |---|---|
 | `elevenlabs/sound-generation` | ElevenLabs sound effect from text (persisted) |
