@@ -38,11 +38,11 @@ npx -y comfy-cloud-axi job cancel <prompt_id>              # cancel a pending or
 npx -y comfy-cloud-axi job chain <prompt_id> [output_idx]  # make output available for next workflow
 npx -y comfy-cloud-axi job batch <batch_id>                # check all jobs in a batch
 
-# ComfyUI workflows
+# ComfyUI workflows (model gate: name the model before spending)
 npx -y comfy-cloud-axi workflow list                       # list saved workflows
-npx -y comfy-cloud-axi workflow submit <file>              # submit workflow JSON → prompt_id
-npx -y comfy-cloud-axi workflow run <filename-or-uuid>     # run a saved workflow
-npx -y comfy-cloud-axi workflow run <filename> --confirm   # run with credit spend approved
+npx -y comfy-cloud-axi workflow submit <file> --ack-model <name>      # submit, ack the checkpoint
+npx -y comfy-cloud-axi workflow submit <file> --checkpoint <name>     # submit, override checkpoint
+npx -y comfy-cloud-axi workflow run <name> --ack-model <model> --confirm   # run saved workflow
 npx -y comfy-cloud-axi workflow output <prompt_id>         # retrieve output URLs
 
 # Batch jobs
@@ -50,10 +50,9 @@ npx -y comfy-cloud-axi batch submit <file>                 # submit batch JSON �
 npx -y comfy-cloud-axi batch wait <batch_id>               # block until all jobs terminal
 npx -y comfy-cloud-axi batch output <batch_id>             # retrieve all ready outputs
 
-# Templates
+# Templates (model gate: --ack-model required before --confirm)
 npx -y comfy-cloud-axi templates <query>                   # search templates
-npx -y comfy-cloud-axi templates run <name>                # run template → prompt_id
-npx -y comfy-cloud-axi templates run <name> --confirm      # run with credit spend approved
+npx -y comfy-cloud-axi templates run <name> --ack-model <model> --confirm   # run template
 
 # Resources
 npx -y comfy-cloud-axi nodes <query>                       # search ComfyUI nodes
@@ -89,6 +88,31 @@ npx -y comfy-cloud-axi                                     # queue status + help
 Avatar / mascot work: prefer `ideogram` (graphic/text) or the recraft vector template over flux - they read better at small sizes.
 
 **The mechanism rule:** throwaway one-shot → `generate`; anything you'll iterate on, vary, chain, or reuse → `templates run` / `workflow` (one graph, parallel branches). And always surface the spend request first - never reflexively `--confirm`; the cost is the user's call.
+
+## Model gate - name the model before you spend (enforced)
+
+The workflow and template paths run whatever checkpoint is baked into the
+graph, and the stock ComfyUI template defaults to SD 1.5
+(`v1-5-pruned-emaonly-fp16.safetensors`). To stop that silent default, the CLI
+refuses to spend until the model is named:
+
+- `workflow submit` (spends on submit): pass `--ack-model <name>` (must match
+the workflow's checkpoint) or `--checkpoint <name>` (override). The stock
+SD 1.x default can only be *overridden*, never merely acknowledged.
+- `workflow run --confirm` and `templates run --confirm`: pass
+`--ack-model <name>` (these live server-side, so their checkpoint is not
+introspectable client-side).
+
+Every completed generation writes a `<name>.provenance.json` sidecar recording
+the model, prompt, and generation params - so "what model made this" is always
+answerable.
+
+The full sequence before any generation:
+
+1. **Analyse** - `guide partner` / `search-models "<query>"` for candidates.
+2. **Select** - name the chosen model explicitly; never inherit a default.
+3. **Act** - pass it on the command (`generate <model>`, `--ack-model`, or `--checkpoint`).
+4. **Record** - the provenance sidecar is written automatically.
 
 ## Partner model slugs (22 models — authoritative list: `guide partner`)
 
@@ -149,7 +173,7 @@ workflow output <id>   → retrieve URLs
 ```
 workflow list          → find saved workflow filename/UUID
 estimate workflow <f>  → optional: confirm credit cost
-workflow run <name>    → submit → prompt_id (add --confirm for paid nodes)
+workflow run <name> --ack-model <model> --confirm   → submit → prompt_id
 job wait <prompt_id>   → block until ready
 workflow output <id>   → retrieve result
 ```
@@ -159,7 +183,7 @@ workflow output <id>   → retrieve result
 ```
 templates <query>              → find template name
 estimate template <name>       → optional: confirm credit cost
-templates run <name>           → submit → prompt_id (add --confirm for paid templates)
+templates run <name> --ack-model <model> --confirm  → submit → prompt_id
 job wait <prompt_id>           → block until ready
 workflow output <prompt_id>    → retrieve result
 ```
@@ -183,14 +207,15 @@ job wait <prompt_id_2>
 workflow output <prompt_id_2>
 ```
 
-## Spend-gate
+## Spend-gate + model gate
 
 `generate`, `templates run`, and `workflow run` are spend-gated when they use paid nodes.
 Without `--confirm`, the server returns a confirmation message with the credit cost — **nothing is charged**.
 
 1. Run without `--confirm` → surface the cost to the user.
 2. Get explicit approval.
-3. Re-run with `--confirm`.
+3. Re-run with `--confirm` - and on the workflow/template paths, name the model
+   with `--ack-model` (or `--checkpoint` on `workflow submit`). See "Model gate" above.
 
 Alternatively use `estimate` to check cost before reaching the confirmation step.
 

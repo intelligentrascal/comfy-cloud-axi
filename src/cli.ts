@@ -23,6 +23,7 @@ import { searchNodes } from "./commands/nodes.js";
 import { getUsageReport } from "./commands/usage.js";
 import { getCreativeTechnique } from "./commands/technique.js";
 import { setupHooks } from "./commands/setup.js";
+import { buildProvenance, writeProvenance } from "./model-gate.js";
 
 const DESCRIPTION =
 	"Comfy Cloud CLI for agents — token-efficient TOON output for AI generation workflows, jobs, models, and templates";
@@ -125,6 +126,8 @@ Common slugs (use "guide partner" for the full live list):
           kling/kling-3.0-turbo-t2v, minimax/hailuo-03-t2v, veo/veo-3-t2v
   Audio:  elevenlabs/sound-generation
 
+Every generation records a provenance sidecar (model, prompt, params).
+
 Flags:
   --type <type>            image (default), video, audio, 3d, svg, music
   --aspect-ratio <ratio>   e.g. 16:9, 1:1, 9:16
@@ -153,9 +156,16 @@ Subcommands:
   run <filename-or-uuid>      Run a saved workflow by filename or UUID
   output <prompt_id>          Get output for a completed job
 
+Model gate (enforced before spend): name the model you are running.
+  submit  --ack-model <name> (must match the checkpoint) or --checkpoint <name>
+          (override; required for the stock SD 1.x default)
+  run     --ack-model <name> (server-side workflow - checkpoint not introspectable)
+
 Flags:
-  --confirm  (run) Authorise credit spend if the workflow uses paid API nodes
-  --help     Show this help`,
+  --ack-model <name>  Name the model that will run (required before spend)
+  --checkpoint <name> Override the checkpoint (submit only)
+  --confirm           (run) Authorise credit spend if the workflow uses paid API nodes
+  --help              Show this help`,
 	batch: `Submit, wait, and retrieve batch jobs
 
 Usage: comfy-cloud-axi batch <subcommand> [args]
@@ -177,9 +187,13 @@ The template name for "run" must match exactly (from search results).
 Templates with paid API nodes are spend-gated: run without --confirm first,
 then re-run with --confirm after user approves the credit spend.
 
+Model gate (enforced before spend): templates are server-side, so name the
+model you are running with --ack-model <name> before --confirm.
+
 Flags:
-  --confirm  Authorise credit spend for this template run
-  --help     Show this help`,
+  --ack-model <name>  Name the model that will run (required before --confirm)
+  --confirm           Authorise credit spend for this template run
+  --help              Show this help`,
 	nodes: `Search available ComfyUI nodes
 
 Usage: comfy-cloud-axi nodes <query> [--api-only] [--category <cat>]
@@ -341,7 +355,19 @@ export async function main(): Promise<void> {
 						['Run `comfy-cloud-axi generate <model> "<prompt>" [--confirm]`'],
 					);
 				}
-				return await generateImage(model, prompt, aspectRatio, confirm, genType);
+				const result = await generateImage(model, prompt, aspectRatio, confirm, genType);
+				if (confirm) {
+					const provenance = buildProvenance({
+						command: "generate",
+						target: model,
+						ackModel: model,
+						models: [],
+						genParams: {},
+					});
+					await writeProvenance(provenance, `generate-${model}`);
+					return { ...result, provenance };
+				}
+				return result;
 			},
 			job: async (args) => {
 				if (args[0] === "--help") return COMMAND_HELP.job;
@@ -396,20 +422,31 @@ export async function main(): Promise<void> {
 			workflow: async (args) => {
 				if (args[0] === "--help") return COMMAND_HELP.workflow;
 				const confirm = args.includes("--confirm");
-				const positionals = args.filter((a) => a !== "--confirm");
+				const ackIdx = args.indexOf("--ack-model");
+				const ackModel = ackIdx !== -1 ? args[ackIdx + 1] : undefined;
+				const checkpointIdx = args.indexOf("--checkpoint");
+				const checkpoint = checkpointIdx !== -1 ? args[checkpointIdx + 1] : undefined;
+				const positionals = args.filter(
+					(a, i) =>
+						a !== "--confirm" &&
+						a !== "--ack-model" &&
+						a !== "--checkpoint" &&
+						(ackIdx === -1 || i !== ackIdx + 1) &&
+						(checkpointIdx === -1 || i !== checkpointIdx + 1),
+				);
 				const subcommand = positionals[0];
 				if (subcommand === "submit") {
 					const filePath = positionals[1];
-					if (!filePath) throw new AxiError("workflow file path is required", "VALIDATION_ERROR", ["Run `comfy-cloud-axi workflow submit <file>`"]);
-					return await submitWorkflow(filePath);
+					if (!filePath) throw new AxiError("workflow file path is required", "VALIDATION_ERROR", ["Run `comfy-cloud-axi workflow submit <file> [--ack-model <name>] [--checkpoint <name>]`"]);
+					return await submitWorkflow(filePath, { checkpoint, ackModel });
 				}
 				if (subcommand === "list") {
 					return await listWorkflows();
 				}
 				if (subcommand === "run") {
 					const filenameOrId = positionals[1];
-					if (!filenameOrId) throw new AxiError("filename or UUID is required", "VALIDATION_ERROR", ["Run `comfy-cloud-axi workflow run <filename-or-uuid>`"]);
-					return await runSavedWorkflow(filenameOrId, { confirm });
+					if (!filenameOrId) throw new AxiError("filename or UUID is required", "VALIDATION_ERROR", ["Run `comfy-cloud-axi workflow run <filename-or-uuid> [--confirm] [--ack-model <name>]`"]);
+					return await runSavedWorkflow(filenameOrId, { confirm, ackModel });
 				}
 				if (subcommand === "output") {
 					const promptId = positionals[1];
@@ -449,11 +486,18 @@ export async function main(): Promise<void> {
 			templates: async (args) => {
 				if (args[0] === "--help") return COMMAND_HELP.templates;
 				const confirm = args.includes("--confirm");
-				const positionals = args.filter((a) => a !== "--confirm");
+				const ackIdx = args.indexOf("--ack-model");
+				const ackModel = ackIdx !== -1 ? args[ackIdx + 1] : undefined;
+				const positionals = args.filter(
+					(a, i) =>
+						a !== "--confirm" &&
+						a !== "--ack-model" &&
+						(ackIdx === -1 || i !== ackIdx + 1),
+				);
 				if (positionals[0] === "run") {
 					const templateName = positionals[1];
-					if (!templateName) throw new AxiError("template name is required", "VALIDATION_ERROR", ["Run `comfy-cloud-axi templates run <name>`"]);
-					return await runTemplate(templateName, { confirm });
+					if (!templateName) throw new AxiError("template name is required", "VALIDATION_ERROR", ["Run `comfy-cloud-axi templates run <name> [--confirm] [--ack-model <name>]`"]);
+					return await runTemplate(templateName, { confirm, ackModel });
 				}
 				const query = positionals.join(" ") || "";
 				if (!query) throw new AxiError("search query is required", "VALIDATION_ERROR", ["Run `comfy-cloud-axi templates <query>` or `templates run <name>`"]);

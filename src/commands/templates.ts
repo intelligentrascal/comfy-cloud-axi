@@ -1,5 +1,11 @@
 import { getMcpClient } from "../mcp/client.js";
 import { parseJsonFromContent, type McpContentPart } from "../mcp/parse.js";
+import {
+  assertGatePassed,
+  buildProvenance,
+  gateDecision,
+  writeProvenance,
+} from "../model-gate.js";
 
 export interface TemplateInfo {
   name: string;
@@ -62,9 +68,23 @@ export async function runTemplate(
     inputOverrides?: Record<string, Record<string, unknown>>;
     slotOverrides?: Record<string, unknown>;
     confirm?: boolean;
+    ackModel?: string;
   },
 ): Promise<Record<string, unknown>> {
   const client = await getMcpClient();
+
+  // Templates live server-side, so their checkpoint is not introspectable.
+  // Requiring the agent to name the model before --confirm is the only way to
+  // guarantee a conscious model choice on this path.
+  assertGatePassed(
+    gateDecision({
+      spend: Boolean(options?.confirm),
+      modelsKnown: false,
+      models: [],
+      ackModel: options?.ackModel,
+    }),
+  );
+
   const args: Record<string, unknown> = { name: templateName };
   if (options?.inputOverrides) args.input_overrides = options.inputOverrides;
   if (options?.slotOverrides) args.slot_overrides = options.slotOverrides;
@@ -74,16 +94,29 @@ export async function runTemplate(
     content?: McpContentPart[];
   };
 
-  const parsed = parseJsonFromContent(result.content) as Record<
-    string,
-    unknown
-  > | null;
+  const parsed = parseJsonFromContent(result.content);
+  let response: Record<string, unknown>;
   if (parsed !== undefined) {
-    return parsed as Record<string, unknown>;
+    response = parsed as Record<string, unknown>;
+  } else {
+    const text = result.content?.[result.content.length - 1]?.text;
+    if (text) response = { output: text };
+    else {
+      throw new Error("No run_template response returned — upstream returned an empty payload");
+    }
   }
 
-  const text = result.content?.[result.content.length - 1]?.text;
-  if (text) return { output: text };
+  if (options?.confirm) {
+    const provenance = buildProvenance({
+      command: "templates run",
+      target: templateName,
+      ackModel: options?.ackModel,
+      models: [],
+      genParams: {},
+    });
+    await writeProvenance(provenance, `template-${templateName}`);
+    return { ...response, provenance };
+  }
 
-  throw new Error("No run_template response returned — upstream returned an empty payload");
+  return response;
 }
