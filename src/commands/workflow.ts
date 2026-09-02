@@ -53,7 +53,8 @@ export async function submitWorkflow(
     }),
   );
 
-  if (options?.checkpoint) applyCheckpointOverride(workflow, options.checkpoint);
+  if (options?.checkpoint)
+    applyCheckpointOverride(workflow, options.checkpoint);
 
   const result = (await client.callTool("submit_workflow", {
     workflow,
@@ -85,7 +86,7 @@ export async function submitWorkflow(
 
 export async function getOutput(
   promptId: string,
-  outputIndex: number = 0
+  outputIndex: number = 0,
 ): Promise<Record<string, unknown>> {
   const client = await getMcpClient();
   const result = (await client.callTool("get_output", {
@@ -118,7 +119,9 @@ export async function listWorkflows(): Promise<Record<string, unknown>> {
     unknown
   > | null;
   if (!data) {
-    throw new Error("No workflows returned — upstream returned an empty payload");
+    throw new Error(
+      "No workflows returned — upstream returned an empty payload",
+    );
   }
 
   const workflows = Array.isArray(data.data)
@@ -187,7 +190,9 @@ export async function runSavedWorkflow(
         response = { result: text };
       }
     } else {
-      throw new Error("No run_saved_workflow response returned — upstream returned an empty payload");
+      throw new Error(
+        "No run_saved_workflow response returned — upstream returned an empty payload",
+      );
     }
   }
 
@@ -229,5 +234,7 @@ export async function usePreviousOutput(
   const text = result.content?.[result.content.length - 1]?.text;
   if (text) return { filename: text };
 
-  throw new Error("No use_previous_output response returned — upstream returned an empty payload");
+  throw new Error(
+    "No use_previous_output response returned — upstream returned an empty payload",
+  );
 }

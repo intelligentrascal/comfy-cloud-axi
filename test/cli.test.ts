@@ -7,7 +7,13 @@ vi.mock("../src/mcp/client.js", () => ({
         return { content: [{ text: '{"running":0,"pending":0}' }] };
       }
       if (toolName === "get_job_status") {
-        return { content: [{ text: '{"prompt_id":"abc123","status":"completed","ready":true}' }] };
+        return {
+          content: [
+            {
+              text: '{"prompt_id":"abc123","status":"completed","ready":true}',
+            },
+          ],
+        };
       }
       return { content: [{ text: "{}" }] };
     }),

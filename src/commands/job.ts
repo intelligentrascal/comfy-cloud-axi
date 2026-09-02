@@ -25,11 +25,13 @@ export async function getJobStatus(promptId: string): Promise<JobStatus> {
     return { prompt_id: promptId, raw };
   }
 
-  throw new Error("No job status returned — upstream returned an empty payload");
+  throw new Error(
+    "No job status returned — upstream returned an empty payload",
+  );
 }
 
 export async function getBatchStatus(
-  batchId: string
+  batchId: string,
 ): Promise<Record<string, unknown>> {
   const client = await getMcpClient();
   const result = (await client.callTool("get_batch_status", {
@@ -46,7 +48,9 @@ export async function getBatchStatus(
     return { batch_id: batchId, raw };
   }
 
-  throw new Error("No batch status returned — upstream returned an empty payload");
+  throw new Error(
+    "No batch status returned — upstream returned an empty payload",
+  );
 }
 
 /**
@@ -63,7 +67,9 @@ export async function waitForJob(promptId: string): Promise<JobStatus> {
   const parsed = parseJobStatusContent(result.content);
   if (parsed !== undefined) return parsed;
 
-  throw new Error("No wait response returned — upstream returned an empty payload");
+  throw new Error(
+    "No wait response returned — upstream returned an empty payload",
+  );
 }
 
 /**

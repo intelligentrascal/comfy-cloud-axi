@@ -22,12 +22,12 @@ export async function getDashboard(): Promise<DashboardResult> {
   > | null;
   if (!data || typeof data !== "object") {
     throw new Error(
-      "Dashboard queue response could not be decoded — the upstream server returned an unrecognisable payload"
+      "Dashboard queue response could not be decoded — the upstream server returned an unrecognisable payload",
     );
   }
   if (typeof data.running !== "number" || typeof data.pending !== "number") {
     throw new Error(
-      "Dashboard queue response is missing required fields — expected {running: number, pending: number} from upstream server"
+      "Dashboard queue response is missing required fields — expected {running: number, pending: number} from upstream server",
     );
   }
   const running = data.running;

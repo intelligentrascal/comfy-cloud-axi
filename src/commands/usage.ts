@@ -28,7 +28,9 @@ export async function getUsageReport(
   if (!data) {
     const raw = result.content?.[result.content.length - 1]?.text;
     if (raw) return { raw } as UsageResult;
-    throw new Error("No usage report returned — upstream returned an empty payload");
+    throw new Error(
+      "No usage report returned — upstream returned an empty payload",
+    );
   }
 
   return data;

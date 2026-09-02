@@ -21,11 +21,15 @@ vi.mock("node:fs/promises", () => ({
 function mockClient(responses: Record<string, unknown>) {
   return {
     callTool: vi.fn().mockImplementation(async (toolName: string) => {
-      const response = toolName in responses
-        ? responses[toolName]
-        : { content: [{ text: "{}" }] };
+      const response =
+        toolName in responses
+          ? responses[toolName]
+          : { content: [{ text: "{}" }] };
       // Simulate the isError check the real client applies before returning
-      const r = response as { isError?: boolean; content?: { text?: string }[] };
+      const r = response as {
+        isError?: boolean;
+        content?: { text?: string }[];
+      };
       if (r.isError) {
         const errText = r.content?.[0]?.text ?? `${toolName} returned an error`;
         throw new Error(errText);
@@ -63,7 +67,7 @@ describe("getCatalog", () => {
             },
           ],
         },
-      })
+      }),
     );
     const { getCatalog } = await import("../src/commands/catalog.js");
     const result = await getCatalog();
@@ -77,7 +81,7 @@ describe("getCatalog", () => {
     vi.mocked(getMcpClient).mockResolvedValue(
       mockClient({
         get_catalog_overview: { content: [] },
-      })
+      }),
     );
     const { getCatalog } = await import("../src/commands/catalog.js");
     await expect(getCatalog()).rejects.toThrow("No catalog response returned");
@@ -102,7 +106,7 @@ describe("estimateTemplate / estimateWorkflow", () => {
             },
           ],
         },
-      })
+      }),
     );
     const { estimateTemplate } = await import("../src/commands/estimate.js");
     const result = await estimateTemplate("flux-turbo-t2i");
@@ -116,7 +120,7 @@ describe("estimateTemplate / estimateWorkflow", () => {
         estimate_credits: {
           content: [{ text: "This workflow will cost 10 credits." }],
         },
-      })
+      }),
     );
     const { estimateWorkflow } = await import("../src/commands/estimate.js");
     const result = await estimateWorkflow("workflow.json");
@@ -128,10 +132,12 @@ describe("estimateTemplate / estimateWorkflow", () => {
     vi.mocked(getMcpClient).mockResolvedValue(
       mockClient({
         estimate_credits: { content: [] },
-      })
+      }),
     );
     const { estimateTemplate } = await import("../src/commands/estimate.js");
-    await expect(estimateTemplate("flux-turbo-t2i")).rejects.toThrow("No estimate response returned");
+    await expect(estimateTemplate("flux-turbo-t2i")).rejects.toThrow(
+      "No estimate response returned",
+    );
   });
 });
 
@@ -153,7 +159,7 @@ describe("getPromptingGuide", () => {
             },
           ],
         },
-      })
+      }),
     );
     const { getPromptingGuide } = await import("../src/commands/guide.js");
     const result = await getPromptingGuide("bfl/flux-pro-1.1-ultra");
@@ -173,7 +179,7 @@ describe("getPromptingGuide", () => {
             },
           ],
         },
-      })
+      }),
     );
     const { getPromptingGuide } = await import("../src/commands/guide.js");
     const result = await getPromptingGuide("bfl/flux-pro-1.1-ultra");
@@ -185,10 +191,12 @@ describe("getPromptingGuide", () => {
     vi.mocked(getMcpClient).mockResolvedValue(
       mockClient({
         get_prompting_guide: { content: [] },
-      })
+      }),
     );
     const { getPromptingGuide } = await import("../src/commands/guide.js");
-    await expect(getPromptingGuide("bfl/flux-pro-1.1-ultra")).rejects.toThrow("No guide returned");
+    await expect(getPromptingGuide("bfl/flux-pro-1.1-ultra")).rejects.toThrow(
+      "No guide returned",
+    );
   });
 });
 
@@ -211,7 +219,7 @@ describe("waitForJob", () => {
             },
           ],
         },
-      })
+      }),
     );
     const { waitForJob } = await import("../src/commands/job.js");
     const result = await waitForJob("abc123");
@@ -235,7 +243,7 @@ describe("waitForJob", () => {
             },
           ],
         },
-      })
+      }),
     );
     const { waitForJob } = await import("../src/commands/job.js");
     const result = await waitForJob("abc123");
@@ -247,10 +255,12 @@ describe("waitForJob", () => {
     vi.mocked(getMcpClient).mockResolvedValue(
       mockClient({
         wait_for_job: { content: [] },
-      })
+      }),
     );
     const { waitForJob } = await import("../src/commands/job.js");
-    await expect(waitForJob("abc123")).rejects.toThrow("No wait response returned");
+    await expect(waitForJob("abc123")).rejects.toThrow(
+      "No wait response returned",
+    );
   });
 });
 
@@ -274,7 +284,7 @@ describe("listWorkflows", () => {
             },
           ],
         },
-      })
+      }),
     );
     const { listWorkflows } = await import("../src/commands/workflow.js");
     const result = await listWorkflows();
@@ -288,7 +298,7 @@ describe("listWorkflows", () => {
         list_saved_workflows: {
           content: [{ text: JSON.stringify({ data: [] }) }],
         },
-      })
+      }),
     );
     const { listWorkflows } = await import("../src/commands/workflow.js");
     const result = await listWorkflows();
@@ -299,7 +309,7 @@ describe("listWorkflows", () => {
     vi.mocked(getMcpClient).mockResolvedValue(
       mockClient({
         list_saved_workflows: { content: [] },
-      })
+      }),
     );
     const { listWorkflows } = await import("../src/commands/workflow.js");
     await expect(listWorkflows()).rejects.toThrow("No workflows returned");
@@ -319,7 +329,7 @@ describe("submitBatch", () => {
             { text: JSON.stringify({ batch_id: "batch_abc", count: 3 }) },
           ],
         },
-      })
+      }),
     );
     const { submitBatch } = await import("../src/commands/batch.js");
     const result = await submitBatch("/fake/batch.json");
@@ -330,11 +340,11 @@ describe("submitBatch", () => {
     vi.mocked(getMcpClient).mockResolvedValue(
       mockClient({
         submit_batch: { content: [] },
-      })
+      }),
     );
     const { submitBatch } = await import("../src/commands/batch.js");
     await expect(submitBatch("/fake/batch.json")).rejects.toThrow(
-      "No batch_id returned"
+      "No batch_id returned",
     );
   });
 });
@@ -356,7 +366,7 @@ describe("getBatchOutput", () => {
             },
           ],
         },
-      })
+      }),
     );
     const { getBatchOutput } = await import("../src/commands/batch.js");
     const result = await getBatchOutput("batch_abc");
@@ -367,10 +377,12 @@ describe("getBatchOutput", () => {
     vi.mocked(getMcpClient).mockResolvedValue(
       mockClient({
         get_batch_output: { content: [] },
-      })
+      }),
     );
     const { getBatchOutput } = await import("../src/commands/batch.js");
-    await expect(getBatchOutput("batch_abc")).rejects.toThrow("No batch output returned");
+    await expect(getBatchOutput("batch_abc")).rejects.toThrow(
+      "No batch output returned",
+    );
   });
 });
 
@@ -394,7 +406,7 @@ describe("isError propagation", () => {
           isError: true,
           content: [{ text: "unauthorized: invalid API key" }],
         },
-      })
+      }),
     );
     const { getQueue } = await import("../src/commands/queue.js");
     await expect(getQueue()).rejects.toThrow("unauthorized");
@@ -407,7 +419,7 @@ describe("isError propagation", () => {
           isError: true,
           content: [{ text: "rate limit exceeded" }],
         },
-      })
+      }),
     );
     const { getCatalog } = await import("../src/commands/catalog.js");
     await expect(getCatalog()).rejects.toThrow("rate limit");
@@ -428,9 +440,17 @@ describe("no-arg command validation", () => {
     vi.mocked(getMcpClient).mockResolvedValue(
       mockClient({
         get_catalog_overview: {
-          content: [{ text: JSON.stringify({ model_types: [], template_tags: [], node_categories: [] }) }],
+          content: [
+            {
+              text: JSON.stringify({
+                model_types: [],
+                template_tags: [],
+                node_categories: [],
+              }),
+            },
+          ],
         },
-      })
+      }),
     );
     const result = await getCatalog();
     expect(Array.isArray(result.model_types)).toBe(true);
@@ -440,7 +460,9 @@ describe("no-arg command validation", () => {
 describe("generateImage", () => {
   it("forwards type=image by default", async () => {
     const callTool = vi.fn().mockResolvedValue({
-      content: [{ text: JSON.stringify({ prompt_id: "gen_abc", status: "submitted" }) }],
+      content: [
+        { text: JSON.stringify({ prompt_id: "gen_abc", status: "submitted" }) },
+      ],
     });
     vi.mocked(getMcpClient).mockResolvedValue({
       callTool,
@@ -451,13 +473,15 @@ describe("generateImage", () => {
     await generateImage("bfl/flux-pro-1.1", "a cat");
     expect(callTool).toHaveBeenCalledWith(
       "partner_generate",
-      expect.objectContaining({ type: "image" })
+      expect.objectContaining({ type: "image" }),
     );
   });
 
   it("forwards type=video when specified", async () => {
     const callTool = vi.fn().mockResolvedValue({
-      content: [{ text: JSON.stringify({ prompt_id: "gen_vid", status: "submitted" }) }],
+      content: [
+        { text: JSON.stringify({ prompt_id: "gen_vid", status: "submitted" }) },
+      ],
     });
     vi.mocked(getMcpClient).mockResolvedValue({
       callTool,
@@ -465,16 +489,24 @@ describe("generateImage", () => {
       close: vi.fn().mockResolvedValue(undefined),
     });
     const { generateImage } = await import("../src/commands/generate.js");
-    await generateImage("kling/kling-v2", "a sunset timelapse", undefined, false, "video");
+    await generateImage(
+      "kling/kling-v2",
+      "a sunset timelapse",
+      undefined,
+      false,
+      "video",
+    );
     expect(callTool).toHaveBeenCalledWith(
       "partner_generate",
-      expect.objectContaining({ type: "video" })
+      expect.objectContaining({ type: "video" }),
     );
   });
 
   it("forwards type=audio when specified", async () => {
     const callTool = vi.fn().mockResolvedValue({
-      content: [{ text: JSON.stringify({ prompt_id: "gen_aud", status: "submitted" }) }],
+      content: [
+        { text: JSON.stringify({ prompt_id: "gen_aud", status: "submitted" }) },
+      ],
     });
     vi.mocked(getMcpClient).mockResolvedValue({
       callTool,
@@ -482,10 +514,16 @@ describe("generateImage", () => {
       close: vi.fn().mockResolvedValue(undefined),
     });
     const { generateImage } = await import("../src/commands/generate.js");
-    await generateImage("elevenlabs/eleven-multilingual-v2", "hello world", undefined, false, "audio");
+    await generateImage(
+      "elevenlabs/eleven-multilingual-v2",
+      "hello world",
+      undefined,
+      false,
+      "audio",
+    );
     expect(callTool).toHaveBeenCalledWith(
       "partner_generate",
-      expect.objectContaining({ type: "audio" })
+      expect.objectContaining({ type: "audio" }),
     );
   });
 });
@@ -504,7 +542,7 @@ describe("runTemplate", () => {
             },
           ],
         },
-      })
+      }),
     );
     const { runTemplate } = await import("../src/commands/templates.js");
     const result = await runTemplate("portrait-gen");
@@ -518,7 +556,7 @@ describe("runTemplate", () => {
         run_template: {
           content: [{ text: "Template submitted successfully." }],
         },
-      })
+      }),
     );
     const { runTemplate } = await import("../src/commands/templates.js");
     const result = await runTemplate("portrait-gen");
@@ -529,9 +567,11 @@ describe("runTemplate", () => {
     vi.mocked(getMcpClient).mockResolvedValue(
       mockClient({
         run_template: { content: [] },
-      })
+      }),
     );
     const { runTemplate } = await import("../src/commands/templates.js");
-    await expect(runTemplate("portrait-gen")).rejects.toThrow("No run_template response returned");
+    await expect(runTemplate("portrait-gen")).rejects.toThrow(
+      "No run_template response returned",
+    );
   });
 });

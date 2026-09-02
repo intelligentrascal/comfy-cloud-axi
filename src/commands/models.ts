@@ -18,7 +18,7 @@ export interface ModelsResult {
 
 export async function searchModels(
   query: string,
-  limit: number = 8
+  limit: number = 8,
 ): Promise<ModelsResult> {
   const client = await getMcpClient();
   const result = (await client.callTool("search_models", {
@@ -31,20 +31,22 @@ export async function searchModels(
     unknown
   > | null;
   if (!data) {
-    throw new Error("No models response returned — upstream returned an empty payload");
+    throw new Error(
+      "No models response returned — upstream returned an empty payload",
+    );
   }
 
   try {
     // Live API wraps results in a {data:[...]} envelope.
-    const models = (
-      Array.isArray(data.data) ? data.data : data
-    ) as ModelInfo[];
+    const models = (Array.isArray(data.data) ? data.data : data) as ModelInfo[];
     return {
       count: models.length,
       models,
       message: models.length === 0 ? "No models found" : undefined,
     };
   } catch {
-    throw new Error("Failed to parse models response — upstream returned an unexpected shape");
+    throw new Error(
+      "Failed to parse models response — upstream returned an unexpected shape",
+    );
   }
 }

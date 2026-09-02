@@ -9,7 +9,7 @@ export interface McpContentPart {
  * `undefined` when no part yields valid JSON.
  */
 export function parseJsonFromContent(
-  content: McpContentPart[] | undefined
+  content: McpContentPart[] | undefined,
 ): unknown {
   if (!content?.length) return undefined;
   for (const part of content) {

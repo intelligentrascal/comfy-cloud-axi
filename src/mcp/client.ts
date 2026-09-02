@@ -15,7 +15,7 @@ function getApiKey(): string {
   const key = process.env.COMFY_CLOUD_API_KEY;
   if (!key) {
     throw new Error(
-      "COMFY_CLOUD_API_KEY is not set. Get your key at https://platform.comfy.org/profile/api-keys"
+      "COMFY_CLOUD_API_KEY is not set. Get your key at https://platform.comfy.org/profile/api-keys",
     );
   }
   return key;
@@ -35,19 +35,23 @@ export async function getMcpClient(): Promise<McpClient> {
 
   const impl = new Client(
     { name: "comfy-cloud-axi", version: "0.1.0" },
-    { capabilities: {} }
+    { capabilities: {} },
   );
 
   await impl.connect(transport);
 
   client = {
     callTool: async (toolName: string, args: Record<string, unknown>) => {
-      const result = (await impl.callTool({ name: toolName, arguments: args })) as {
+      const result = (await impl.callTool({
+        name: toolName,
+        arguments: args,
+      })) as {
         isError?: boolean;
         content?: { text?: string }[];
       };
       if (result.isError) {
-        const errText = result.content?.[0]?.text ?? `${toolName} returned an error`;
+        const errText =
+          result.content?.[0]?.text ?? `${toolName} returned an error`;
         throw new Error(errText);
       }
       return result;

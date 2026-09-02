@@ -29,7 +29,9 @@ export async function getCreativeTechnique(
   if (!data) {
     const raw = result.content?.[result.content.length - 1]?.text;
     if (raw) return { techniques: raw } as unknown as TechniqueResult;
-    throw new Error("No technique response returned — upstream returned an empty payload");
+    throw new Error(
+      "No technique response returned — upstream returned an empty payload",
+    );
   }
 
   return data;

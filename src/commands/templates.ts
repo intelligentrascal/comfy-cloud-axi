@@ -23,7 +23,7 @@ export interface TemplatesResult {
 
 export async function searchTemplates(
   query: string,
-  limit: number = 8
+  limit: number = 8,
 ): Promise<TemplatesResult> {
   const client = await getMcpClient();
   const result = (await client.callTool("search_templates", {
@@ -36,7 +36,9 @@ export async function searchTemplates(
     unknown
   > | null;
   if (!data) {
-    throw new Error("No templates response returned — upstream returned an empty payload");
+    throw new Error(
+      "No templates response returned — upstream returned an empty payload",
+    );
   }
 
   try {
@@ -50,7 +52,9 @@ export async function searchTemplates(
       message: templates.length === 0 ? "No templates found" : undefined,
     };
   } catch {
-    throw new Error("Failed to parse templates response — upstream returned an unexpected shape");
+    throw new Error(
+      "Failed to parse templates response — upstream returned an unexpected shape",
+    );
   }
 }
 
@@ -102,7 +106,9 @@ export async function runTemplate(
     const text = result.content?.[result.content.length - 1]?.text;
     if (text) response = { output: text };
     else {
-      throw new Error("No run_template response returned — upstream returned an empty payload");
+      throw new Error(
+        "No run_template response returned — upstream returned an empty payload",
+      );
     }
   }
 

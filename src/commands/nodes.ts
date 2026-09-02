@@ -40,7 +40,9 @@ export async function searchNodes(
     unknown
   > | null;
   if (!data) {
-    throw new Error("No nodes response returned — upstream returned an empty payload");
+    throw new Error(
+      "No nodes response returned — upstream returned an empty payload",
+    );
   }
 
   const nodes = (

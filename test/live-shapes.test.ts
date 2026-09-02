@@ -51,7 +51,7 @@ describe("parseJsonFromContent", () => {
   it("returns undefined when no part contains valid JSON", async () => {
     const { parseJsonFromContent } = await import("../src/mcp/parse.js");
     expect(
-      parseJsonFromContent([{ text: "just prose" }, { text: "still prose" }])
+      parseJsonFromContent([{ text: "just prose" }, { text: "still prose" }]),
     ).toBeUndefined();
   });
 
@@ -76,7 +76,7 @@ describe("getQueue", () => {
             { text: '{"running":3,"pending":7}' },
           ],
         },
-      })
+      }),
     );
     const { getQueue } = await import("../src/commands/queue.js");
     const result = await getQueue();
@@ -93,7 +93,7 @@ describe("getQueue", () => {
             { text: '{"running":0,"pending":0}' },
           ],
         },
-      })
+      }),
     );
     const { getQueue } = await import("../src/commands/queue.js");
     const result = await getQueue();
@@ -116,7 +116,7 @@ describe("getDashboard", () => {
             { text: '{"running":1,"pending":4}' },
           ],
         },
-      })
+      }),
     );
     const { getDashboard } = await import("../src/commands/dashboard.js");
     const result = await getDashboard();
@@ -133,7 +133,7 @@ describe("getDashboard", () => {
             { text: '{"running":0,"pending":0}' },
           ],
         },
-      })
+      }),
     );
     const { getDashboard } = await import("../src/commands/dashboard.js");
     const result = await getDashboard();
@@ -161,7 +161,7 @@ describe("searchModels", () => {
             },
           ],
         },
-      })
+      }),
     );
     const { searchModels } = await import("../src/commands/models.js");
     const result = await searchModels("flux");
@@ -176,7 +176,7 @@ describe("searchModels", () => {
         search_models: {
           content: [{ text: JSON.stringify({ data: [] }) }],
         },
-      })
+      }),
     );
     const { searchModels } = await import("../src/commands/models.js");
     const result = await searchModels("xyzzy");
@@ -204,7 +204,7 @@ describe("searchTemplates", () => {
             },
           ],
         },
-      })
+      }),
     );
     const { searchTemplates } = await import("../src/commands/templates.js");
     const result = await searchTemplates("portrait");
@@ -219,7 +219,7 @@ describe("searchTemplates", () => {
         search_templates: {
           content: [{ text: JSON.stringify({ data: [] }) }],
         },
-      })
+      }),
     );
     const { searchTemplates } = await import("../src/commands/templates.js");
     const result = await searchTemplates("xyzzy");
